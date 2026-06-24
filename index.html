@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐢 海龟汤 - 情境推理游戏</title>
+    <style>
+        /* ========== Reset & Variables ========== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0f0e17;
+            --surface: #1a1932;
+            --surface2: #23214a;
+            --accent: #ff8906;
+            --accent-dim: #b86204;
+            --text: #fffffe;
+            --text-dim: #a7a9be;
+            --text-muted: #6b6d8a;
+            --green: #2cb67d;
+            --red: #e16162;
+            --blue: #3da9fc;
+            --radius: 12px;
+            --shadow: 0 4px 24px rgba(0,0,0,.4);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html { font-size: 16px; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        /* ========== Container ========== */
+        .game-container {
+            width: 100%;
+            max-width: 720px;
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ========== Header ========== */
+        .header {
+            background: linear-gradient(135deg, #1a1932 0%, #2a1e3c 100%);
+            padding: 24px 28px 18px;
+            border-bottom: 2px solid var(--accent);
+        }
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .header h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .header h1 span { color: var(--accent); }
+        .header .subtitle {
+            font-size: .85rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ========== Story Select ========== */
+        .story-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 28px;
+            background: var(--surface2);
+            flex-wrap: wrap;
+        }
+        .story-bar label {
+            font-size: .82rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+        .story-bar select {
+            flex: 1;
+            min-width: 140px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #3a3870;
+            background: #1a1932;
+            color: var(--text);
+            font-size: .88rem;
+            cursor: pointer;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .story-bar select:focus { border-color: var(--accent); }
+        .story-bar select option { background: #1a1932; }
+
+        .badge {
+            display: inline-block;
+            font-size: .7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: .5px;
+        }
+        .badge-easy { background: #2cb67d22; color: var(--green); border: 1px solid #2cb67d44; }
+        .badge-medium { background: #ff890622; color: var(--accent); border: 1px solid #ff890644; }
+        .badge-hard { background: #e1616222; color: var(--red); border: 1px solid #e1616244; }
+
+        /* ========== Main Area ========== */
+        .main {
+            padding: 24px 28px;
+        }
+
+        /* ========== Story Prompt ========== */
+        .story-prompt {
+            background: #1e1c3a;
+            border-left: 4px solid var(--accent);
+            padding: 16px 20px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            margin-bottom: 24px;
+            line-height: 1.7;
+            font-size: .95rem;
+            min-height: 80px;
+        }
+        .story-prompt .emoji-deco {
+            font-size: 1.2rem;
+            margin-right: 6px;
+        }
+        .story-prompt strong {
+            color: var(--accent);
+        }
+
+        /* ========== Stats ========== */
+        .stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .82rem;
+            color: var(--text-dim);
+        }
+        .stat-item .num {
+            font-weight: 700;
+            color: var(--text);
+            font-size: .95rem;
+        }
+
+        /* ========== Answer History ========== */
+        .history-area {
+            max-height: 280px;
+            overflow-y: auto;
+            margin-bottom: 18px;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--surface2) transparent;
+        }
+        .history-area::-webkit-scrollbar { width: 5px; }
+        .history-area::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 10px; }
+
+        .history-empty {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: .88rem;
+            padding: 30px 0;
+            line-height: 1.6;
+        }
+        .history-empty .big-icon { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+        .qa-item {
+            display: flex;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            animation: fadeIn .3s ease;
+            align-items: flex-start;
+        }
+        .qa-item .q-text {
+            flex: 1;
+            font-size: .88rem;
+            color: var(--text-dim);
+        }
+        .qa-item .q-text .label {
+            font-weight: 600;
+            color: var(--blue);
+            margin-right: 4px;
+        }
+        .qa-item .a-badge {
+            flex-shrink: 0;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+        .answer-yes { background: #2cb67d22; color: var(--green); border: 1px solid #2cb67d44; }
+        .answer-no { background: #e1616222; color: var(--red); border: 1px solid #e1616244; }
+        .answer-irrelevant { background: #6b6d8a22; color: var(--text-dim); border: 1px solid #6b6d8a44; }
+        .answer-partial { background: #ff890622; color: var(--accent); border: 1px solid #ff890644; }
+
+        /* ========== Input Area ========== */
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #3a3870;
+            background: #1a1932;
+            color: var(--text);
+            font-size: .92rem;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .input-area input:focus { border-color: var(--accent); }
+        .input-area input::placeholder { color: var(--text-muted); }
+        .input-area input:disabled { opacity: .5; cursor: not-allowed; }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: none;
+            font-size: .88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(.96); }
+        .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0f0e17;
+        }
+        .btn-primary:hover:not(:disabled) { background: #ff9f2e; }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid #3a3870;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #2d2b5a; }
+
+        .btn-green {
+            background: var(--green);
+            color: #0f0e17;
+        }
+        .btn-green:hover:not(:disabled) { background: #34d68f; }
+
+        .btn-danger {
+            background: var(--red);
+            color: white;
+        }
+        .btn-danger:hover:not(:disabled) { background: #e87879; }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: .78rem;
+            border-radius: 8px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ========== Hint / Reveal ========== */
+        .reveal-box {
+            background: #1e1c3a;
+            border: 1px solid var(--accent-dim);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-top: 12px;
+            animation: fadeIn .4s ease;
+        }
+        .reveal-box h3 {
+            color: var(--accent);
+            font-size: .95rem;
+            margin-bottom: 8px;
+        }
+        .reveal-box p {
+            font-size: .88rem;
+            line-height: 1.7;
+            color: var(--text-dim);
+        }
+
+        .hint-box {
+            background: #1e1c3a;
+            border: 1px dashed var(--blue);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            margin-top: 12px;
+            animation: fadeIn .4s ease;
+        }
+        .hint-box .hint-label {
+            color: var(--blue);
+            font-weight: 600;
+            font-size: .78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .hint-box p {
+            font-size: .85rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        /* ========== Guess Modal ========== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.65);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 28px 32px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: var(--shadow);
+            animation: fadeIn .3s ease;
+        }
+        .modal h2 {
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+        }
+        .modal textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #3a3870;
+            background: #1a1932;
+            color: var(--text);
+            font-size: .9rem;
+            resize: vertical;
+            outline: none;
+            font-family: var(--font);
+            margin-bottom: 14px;
+        }
+        .modal textarea:focus { border-color: var(--accent); }
+        .modal .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        /* ========== Solved Banner ========== */
+        .solved-banner {
+            background: linear-gradient(135deg, #2cb67d22, #2cb67d11);
+            border: 1px solid var(--green);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            text-align: center;
+            margin-bottom: 16px;
+            animation: fadeIn .4s ease;
+        }
+        .solved-banner .big {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--green);
+        }
+        .solved-banner .sub {
+            font-size: .82rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ========== Animations ========== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ========== Footer ========== */
+        .footer {
+            text-align: center;
+            padding: 12px 28px 18px;
+            font-size: .72rem;
+            color: var(--text-muted);
+            border-top: 1px solid #1e1c3a;
+        }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 500px) {
+            .header { padding: 18px 16px; }
+            .header h1 { font-size: 1.3rem; }
+            .main { padding: 18px 16px; }
+            .story-bar { padding: 10px 16px; }
+            .input-area { flex-direction: column; }
+            .input-area input { width: 100%; }
+            .actions { justify-content: center; }
+            .modal { padding: 20px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="app">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-top">
+            <h1>🐢 海龟<span>汤</span></h1>
+            <span class="badge badge-medium" id="difficultyBadge">???</span>
+        </div>
+        <div class="subtitle">情境推理谜题 · 用「是/否」问题还原真相</div>
+    </div>
+
+    <!-- Story Selector -->
+    <div class="story-bar">
+        <label for="storySelect">📖 故事</label>
+        <select id="storySelect"></select>
+        <span class="badge" id="storyIndexBadge" style="background:#3a3870;color:var(--text-dim);font-weight:400;">1 / 8</span>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+        <!-- Story Prompt -->
+        <div class="story-prompt" id="storyPrompt">
+            <span class="emoji-deco">📜</span>
+            选择一个故事开始推理…
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <span class="stat-item">❓ 已提问 <span class="num" id="questionCount">0</span></span>
+            <span class="stat-item">💡 提示 <span class="num" id="hintCount">0</span>/<span id="maxHints">3</span></span>
+        </div>
+
+        <!-- Solved Banner -->
+        <div class="solved-banner" id="solvedBanner" style="display:none;">
+            <div class="big">🎉 恭喜揭晓真相！</div>
+            <div class="sub">你已经还原了这个故事的完整面貌</div>
+        </div>
+
+        <!-- Q&A History -->
+        <div class="history-area" id="historyArea">
+            <div class="history-empty" id="historyEmpty">
+                <span class="big-icon">🔍</span>
+                提出你的第一个问题吧！<br>
+                <small style="color:var(--text-muted)">例如：「这个人认识酒保吗？」</small>
+            </div>
+        </div>
+
+        <!-- Hint / Reveal Boxes -->
+        <div id="hintContainer"></div>
+        <div id="revealContainer"></div>
+
+        <!-- Input -->
+        <div class="input-area">
+            <input type="text" id="questionInput" placeholder="输入你的「是/否」问题…" autocomplete="off">
+            <button class="btn btn-primary" id="askBtn">提问</button>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+            <button class="btn btn-secondary btn-sm" id="hintBtn">💡 提示</button>
+            <button class="btn btn-secondary btn-sm" id="guessBtn">🤔 提交答案</button>
+            <button class="btn btn-secondary btn-sm" id="revealBtn">👁 直接看答案</button>
+            <button class="btn btn-danger btn-sm" id="resetBtn">↺ 重来</button>
+        </div>
+    </div>
+
+    <div class="footer">提出问题 — 分析回答 — 还原真相</div>
+</div>
+
+<!-- Guess Modal -->
+<div class="modal-overlay" id="guessModal">
+    <div class="modal">
+        <h2>🤔 提交你的推理</h2>
+        <p style="font-size:.85rem;color:var(--text-dim);margin-bottom:10px;">用一段话描述你对这个故事的完整还原：</p>
+        <textarea id="guessText" placeholder="我认为事情的真相是…"></textarea>
+        <div class="modal-actions">
+            <button class="btn btn-secondary btn-sm" id="cancelGuessBtn">取消</button>
+            <button class="btn btn-green btn-sm" id="submitGuessBtn">确认提交</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — 海龟汤故事库
+// ============================================================
+const STORIES = [
+    {
+        id: 1,
+        title: '酒保的枪',
+        difficulty: 'easy',
+        prompt: `一个男人走进一家酒吧，对酒保说："请给我一杯水。"酒保却突然拔出手枪对准了他。那人愣了一秒，然后笑着说："谢谢！"便高兴地转身离开了。<br><br>请问，到底发生了什么？`,
+        answer: `这个男人一直在不停地<b>打嗝</b>，他走进酒吧想喝杯水来止嗝。酒保看出了他在打嗝，于是拔枪吓唬他。男人被吓了一跳，打嗝立刻就好了。所以他感谢酒保，高兴地离开了。`,
+        hints: [
+            '注意男人的"身体状况"——他为什么需要水？',
+            '酒保的举动虽然突然，但其实是"对症下药"。',
+            '关键不在于枪本身，而在于枪带来的"反应"。',
+        ]
+    },
+    {
+        id: 2,
+        title: '无声的鹦鹉',
+        difficulty: 'easy',
+        prompt: `一个人去宠物店买了一只鹦鹉。第二天他抱着鹦鹉回到店里，对老板说："这只鹦鹉根本不会说话。"老板看了看鹦鹉，说："是的，它不会说话。"那人听后，开心地笑了，抱着鹦鹉满意地离开了。<br><br>这是怎么回事？`,
+        answer: `这个人其实是个<b>聋子</b>。他买鹦鹉时以为所有鹦鹉都会说话。回家后发现鹦鹉"不出声"（他听不到），于是回店里质问。老板说"是的，它不会说话"，是在承认鹦鹉确实不会叫。但聋子看到老板的嘴型，以为老板在说"是的，它会说话"，于是满意地离开了。`,
+        hints: [
+            '想想这个人的"感官"有什么特别之处？',
+            '他无法从鹦鹉那里获得某种信息，所以误判了。',
+            '老板的回答是诚实的，但两个人理解的意思完全不同。',
+        ]
+    },
+    {
+        id: 3,
+        title: '雨夜出租车',
+        difficulty: 'medium',
+        prompt: `一个雨夜，一个盲人女子在路边拦下了一辆出租车。她上车后对司机说："请送我到阳光花园小区。"司机一路上没有说话。车停了，司机说："到了。"女子付了钱下车。她刚走了两步，突然尖叫一声，然后死了。<br><br>为什么？`,
+        answer: `出租车其实并没有到达阳光花园小区——它停在了别的地方。司机是个<b>坏人</b>，他把车开到了一个偏僻的地方，想对盲女图谋不轨。但盲女下车后走了两步，掉进了路边的<b>施工坑道</b>（或没有井盖的下水道）摔死了。司机没想到会发生这种事。<br><br>（另一种流传版本：司机确实开到了目的地，但下车后盲女被上方掉落的重物砸死——但这样与"走两步"的细节关联较弱。本游戏采用施工坑道版本。）`,
+        hints: [
+            '注意女子是"盲人"这个关键信息。',
+            '司机一路上没有说话——这正常吗？',
+            '她尖叫的原因不是看到了什么，而是遭遇了什么。',
+        ]
+    },
+    {
+        id: 4,
+        title: '电梯里的男人',
+        difficulty: 'medium',
+        prompt: `一个男人深夜回到公寓，走进电梯。电梯里有一面镜子。他按了12楼，电梯开始上升。经过8楼时，电梯门开了，一个陌生女人走了进来。男人看了看镜子，突然脸色煞白。等女人在9楼出去后，男人立刻按下了报警铃。<br><br>他看到了什么？`,
+        answer: `这个男人其实是个<b>鬼魂</b>（或者他没有影子/镜像）。他原本以为自己是活着的人，每天照常生活。但当他看到镜子里只有那个女人、没有自己的倒影时，才意识到自己已经死了。他感到恐惧，于是按了报警铃。<br><br>（另一种解读：男人是逃犯，在镜子里认出了那个女人是警察——但"脸色煞白"的原因更可能是看到了超自然现象。本游戏采用第一种版本。）`,
+        hints: [
+            '关键在"镜子"——他在镜子里看到了什么？',
+            '为什么那个女人进来后他才发现异常？',
+            '有些事情只有特定条件下才会显现。',
+        ]
+    },
+    {
+        id: 5,
+        title: '山顶的帐篷',
+        difficulty: 'hard',
+        prompt: `一个人在雪山探险，走到一处山脊时，看到前方有一个小帐篷。他兴奋地跑过去，拉开帐篷的拉链，往里一看，然后当场昏了过去。<br><br>他在帐篷里看到了什么？`,
+        answer: `帐篷里是他<b>自己的尸体</b>。实际上，这个人已经在登山途中遭遇雪崩（或失足身亡）死去了。他看到的"自己"是已经冻死的尸体。他的灵魂（或意识）还未意识到自己的死亡，继续向前走，直到拉开帐篷看到尸体才受到巨大冲击而昏厥。<br><br>这其实是一个关于"不知道自己已死"的经典恐怖海龟汤。`,
+        hints: [
+            '他看到的景象与他"本人"有直接关系。',
+            '为什么他之前没有意识到？',
+            '想一想"雪山"这个环境有什么特殊意义？',
+        ]
+    },
+    {
+        id: 6,
+        title: '床底下的信',
+        difficulty: 'medium',
+        prompt: `一个女人搬进了一间老房子。晚上睡觉时，她总是听到床底下传来轻微的"沙沙"声。她不敢查看。终于有一天，她鼓起勇气掀开床垫，发现床板下压着一封信。她看完信后，立刻搬走了。<br><br>信上写了什么？`,
+        answer: `信上写着类似这样的内容：<b>"你床底下有一个人，他已经在这里住了很久。当你读到这封信时，千万不要发出声音，因为他就在你背后。"</b>（或者："别往下看，他就在你身后。"）<br><br>沙沙声其实是一直有人在床下写字/活动的动静。当女人掀开床垫露出床板时，躲在床下的那个人趁机悄无声息地爬了出来，站到了她的身后……`,
+        hints: [
+            '"沙沙声"是一种"书写"的声音。',
+            '写信的人是谁？他为什么要在床底下写信？',
+            '她搬走的原因不是信的内容本身，而是她意识到的事。',
+        ]
+    },
+    {
+        id: 7,
+        title: '游乐园镜子',
+        difficulty: 'easy',
+        prompt: `一个男人带着儿子去游乐园玩。他们走进了一个"哈哈镜"迷宫。儿子站在一面镜子前，看着镜子里的自己，突然大哭起来。父亲走过来看了一眼，也愣住了，然后抱起儿子就往外跑。<br><br>为什么？`,
+        answer: `儿子在镜子里看到的<b>不是自己的倒影</b>，而是另一个人（或者根本没有倒影）。这说明那根本就不是一面镜子，而是一扇<b>单向玻璃</b>（或者只是一个窗口），对面站着另一个人。<br><br>更可怕的版本：镜子里的人在对面的"镜像"中做着和他们不同的动作，这意味着有人在模仿/监视他们。`,
+        hints: [
+            '关键在于"镜子里的影像"不对劲。',
+            '想一想哈哈镜迷宫的特殊性。',
+            '那不是一面普通的镜子。',
+        ]
+    },
+    {
+        id: 8,
+        title: '午夜来电',
+        difficulty: 'hard',
+        prompt: `深夜，一个女人的手机突然响了。她接起来，听到一个陌生男人的声音说："你女儿在我手上，准备好50万赎金，不许报警，否则撕票。"女人沉默了几秒，然后说："你打错了。"便挂断了电话，安心地继续睡觉了。<br><br>为什么她一点都不担心？`,
+        answer: `因为这个女人<b>没有女儿</b>——她只有一个儿子（或者根本没有孩子）。所以她非常确定这是一个打错了的诈骗电话（或者歹徒搞错了对象），因此毫不担心地继续睡觉。<br><br>这个故事的陷阱在于让人们先入为主地认为"接到绑架电话就一定很紧急"，但关键信息是打电话的人搞错了目标。`,
+        hints: [
+            '女人的反应很平静——说明她确信一件事。',
+            '绑匪提供了错误的信息。',
+            '想想女人对"女儿"这个词的反应。',
+        ]
+    }
+];
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const state = {
+    currentIndex: 0,
+    questions: [],
+    hintsUsed: 0,
+    isSolved: false,
+    isRevealed: false,
+};
+
+const MAX_HINTS = 3;
+
+// ============================================================
+// DOM refs
+// ============================================================
+const storySelect    = document.getElementById('storySelect');
+const storyPrompt   = document.getElementById('storyPrompt');
+const difficultyBadge = document.getElementById('difficultyBadge');
+const storyIndexBadge = document.getElementById('storyIndexBadge');
+const questionCount  = document.getElementById('questionCount');
+const hintCount      = document.getElementById('hintCount');
+const maxHints       = document.getElementById('maxHints');
+const historyArea    = document.getElementById('historyArea');
+const historyEmpty   = document.getElementById('historyEmpty');
+const questionInput  = document.getElementById('questionInput');
+const askBtn         = document.getElementById('askBtn');
+const hintBtn        = document.getElementById('hintBtn');
+const guessBtn       = document.getElementById('guessBtn');
+const revealBtn      = document.getElementById('revealBtn');
+const resetBtn       = document.getElementById('resetBtn');
+const hintContainer  = document.getElementById('hintContainer');
+const revealContainer = document.getElementById('revealContainer');
+const solvedBanner   = document.getElementById('solvedBanner');
+const guessModal     = document.getElementById('guessModal');
+const guessText      = document.getElementById('guessText');
+const cancelGuessBtn = document.getElementById('cancelGuessBtn');
+const submitGuessBtn = document.getElementById('submitGuessBtn');
+
+// ============================================================
+// STORY DATA — answers
+// ============================================================
+// We store acceptable keywords for each story to evaluate guesses.
+// The judge function does a fuzzy match.
+const STORY_KEYWORDS = {
+    1: ['打嗝', '嗝', '吓', '惊吓', '止嗝', '吓一跳', '被吓'],
+    2: ['聋', '聋子', '听不见', '听不到', '听力', '失聪', '嘴型', '唇语', '看嘴'],
+    3: ['施工', '坑', '井盖', '下水道', '掉', '坠落', '工地', '沟'],
+    4: ['鬼', '灵魂', '死了', '没有影子', '没有倒影', '镜子里没人', '看不到自己', '已死', '鬼魂'],
+    5: ['自己', '自己的尸体', '尸体', '死了', '冻死', '已死', '死亡', '遇难', '雪崩'],
+    6: ['身后', '背后', '床下有人', '床底下', '躲', '藏', '爬出来', '在你背后', '在你身后'],
+    7: ['不是镜子', '单向玻璃', '单向', '玻璃', '不是倒影', '另一个人', '对面有人', '镜子有问题'],
+    8: ['没有女儿', '没女儿', '没有孩子', '只有儿子', '搞错了', '打错了', '诈骗', '没生孩子'],
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getStory() { return STORIES[state.currentIndex]; }
+
+function getAnswerKeywords() { return STORY_KEYWORDS[getStory().id] || []; }
+
+function renderDifficulty(d) {
+    const map = { easy: ['简单', 'badge-easy'], medium: ['中等', 'badge-medium'], hard: ['困难', 'badge-hard'] };
+    const [label, cls] = map[d] || ['未知', ''];
+    difficultyBadge.textContent = label;
+    difficultyBadge.className = 'badge ' + cls;
+}
+
+function renderIndex() {
+    storyIndexBadge.textContent = `${state.currentIndex + 1} / ${STORIES.length}`;
+}
+
+function renderStats() {
+    questionCount.textContent = state.questions.length;
+    hintCount.textContent = state.hintsUsed;
+    maxHints.textContent = MAX_HINTS;
+}
+
+function scrollHistoryBottom() {
+    setTimeout(() => { historyArea.scrollTop = historyArea.scrollHeight; }, 50);
+}
+
+// ============================================================
+// RENDER HISTORY
+// ============================================================
+function renderHistory() {
+    const container = historyArea;
+    // Clear old items (keep empty placeholder)
+    const items = container.querySelectorAll('.qa-item');
+    items.forEach(el => el.remove());
+
+    if (state.questions.length === 0) {
+        historyEmpty.style.display = 'block';
+        return;
+    }
+    historyEmpty.style.display = 'none';
+
+    state.questions.forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'qa-item';
+
+        const qSpan = document.createElement('span');
+        qSpan.className = 'q-text';
+        qSpan.innerHTML = `<span class="label">问</span>${escapeHtml(q.text)}`;
+
+        const aSpan = document.createElement('span');
+        aSpan.className = 'a-badge ' + q.answerClass;
+        aSpan.textContent = q.answerLabel;
+
+        div.appendChild(qSpan);
+        div.appendChild(aSpan);
+        container.appendChild(div);
+    });
+    scrollHistoryBottom();
+}
+
+// ============================================================
+// ANSWER LOGIC
+// ============================================================
+function classifyAnswer(text, storyIndex) {
+    // Simple keyword-based answer classifier for each story
+    const s = text.toLowerCase();
+    const idx = storyIndex;
+
+    // Story-specific answer rules
+    const rules = {
+        1: { // 打嗝
+            yes: ['打嗝', '嗝', '喝水', '止嗝', '吓', '害怕', '惊吓'],
+            no: ['认识', '朋友', '仇人', '钱', '抢劫', '酒', '饮料', '下毒'],
+        },
+        2: { // 聋子
+            yes: ['聋', '听不见', '听不到', '耳朵', '失聪', '听力障碍'],
+            no: ['哑', '不会说话', '装死', '生病', '受伤'],
+        },
+        3: { // 盲女出租车
+            yes: ['施工', '坑', '掉', '坠落', '下水道', '井盖', '没盖', '工地', '沟', '盲', '看不见', '瞎'],
+            no: ['司机杀', '司机害', '推', '撞', '车撞'],
+        },
+        4: { // 电梯鬼
+            yes: ['镜子', '倒影', '影子', '看不到', '没有人', '鬼', '灵魂', '死了', '已死'],
+            no: ['认识', '追杀', '跟踪', '仇人'],
+        },
+        5: { // 雪山帐篷
+            yes: ['自己', '尸体', '死了', '冻死', '已死', '自己的尸体', '死亡'],
+            no: ['别人', '动物', '怪物', '鬼', '杀人'],
+        },
+        6: { // 床底信
+            yes: ['身后', '背后', '床底有人', '爬出来', '躲', '藏', '在床下', '后面'],
+            no: ['鬼', '幽灵', '诅咒', '死人', '尸体', '谋杀'],
+        },
+        7: { // 哈哈镜
+            yes: ['不是镜子', '单向', '玻璃', '另一个人', '对面有人', '监视', '不是倒影', '单向玻璃'],
+            no: ['鬼', '幽灵', '诅咒', '灵异'],
+        },
+        8: { // 午夜来电
+            yes: ['没有女儿', '没女儿', '没孩子', '没生', '搞错', '打错', '诈骗', '只有儿子'],
+            no: ['绑架', '绑匪', '报警', '赎金', '害怕', '担心'],
+        }
+    };
+
+    const storyId = STORIES[idx].id;
+    const r = rules[storyId];
+    if (!r) return { label: '与此无关', cls: 'answer-irrelevant' };
+
+    // Check yes keywords
+    for (const kw of r.yes) {
+        if (s.includes(kw)) return { label: '是', cls: 'answer-yes' };
+    }
+    // Check no keywords
+    for (const kw of r.no) {
+        if (s.includes(kw)) return { label: '否', cls: 'answer-no' };
+    }
+
+    // Default
+    return { label: '与此无关', cls: 'answer-irrelevant' };
+}
+
+function answerQuestion(question) {
+    if (state.isSolved) return;
+
+    const result = classifyAnswer(question, state.currentIndex);
+    state.questions.push({
+        text: question,
+        answerLabel: result.label,
+        answerClass: result.cls,
+    });
+    renderHistory();
+    renderStats();
+}
+
+// ============================================================
+// HINT
+// ============================================================
+function giveHint() {
+    const story = getStory();
+    if (state.hintsUsed >= MAX_HINTS) return;
+    if (state.hintsUsed >= story.hints.length) return;
+    if (state.isSolved) return;
+
+    const hintText = story.hints[state.hintsUsed];
+    state.hintsUsed++;
+    renderStats();
+
+    const container = hintContainer;
+    const div = document.createElement('div');
+    div.className = 'hint-box';
+    div.innerHTML = `<div class="hint-label">💡 提示 ${state.hintsUsed}/${MAX_HINTS}</div><p>${hintText}</p>`;
+    container.appendChild(div);
+}
+
+// ============================================================
+// REVEAL & GUESS
+// ============================================================
+function revealAnswer() {
+    if (state.isRevealed) return;
+    state.isRevealed = true;
+
+    const story = getStory();
+    const container = revealContainer;
+    container.innerHTML = `
+        <div class="reveal-box">
+            <h3>👁 真相还原</h3>
+            <p>${story.answer}</p>
+        </div>
+    `;
+}
+
+function checkGuess(guessText) {
+    const story = getStory();
+    const keywords = getAnswerKeywords();
+    const g = guessText.toLowerCase();
+
+    // Count how many keywords are matched
+    let matchCount = 0;
+    for (const kw of keywords) {
+        if (g.includes(kw)) matchCount++;
+    }
+
+    // Threshold: if at least 40% of keywords match, consider correct
+    const threshold = Math.max(1, Math.ceil(keywords.length * 0.35));
+    const isCorrect = matchCount >= threshold;
+
+    return { isCorrect, matchCount, totalKeywords: keywords.length };
+}
+
+function showGuessModal() {
+    if (state.isSolved) return;
+    guessModal.classList.add('show');
+    guessText.value = '';
+    guessText.focus();
+}
+
+function hideGuessModal() {
+    guessModal.classList.remove('show');
+}
+
+// ============================================================
+// SOLVED STATE
+// ============================================================
+function setSolved() {
+    state.isSolved = true;
+    solvedBanner.style.display = 'block';
+    questionInput.disabled = true;
+    askBtn.disabled = true;
+    guessBtn.disabled = true;
+    revealBtn.disabled = true;
+    hintBtn.disabled = true;
+    // Show answer automatically
+    revealAnswer();
+}
+
+function resetGame() {
+    // Reset state for current story
+    state.questions = [];
+    state.hintsUsed = 0;
+    state.isSolved = false;
+    state.isRevealed = false;
+
+    questionInput.disabled = false;
+    askBtn.disabled = false;
+    guessBtn.disabled = false;
+    revealBtn.disabled = false;
+    hintBtn.disabled = false;
+    questionInput.value = '';
+    questionInput.focus();
+
+    solvedBanner.style.display = 'none';
+    hintContainer.innerHTML = '';
+    revealContainer.innerHTML = '';
+    renderHistory();
+    renderStats();
+}
+
+// ============================================================
+// LOAD STORY
+// ============================================================
+function loadStory(index) {
+    state.currentIndex = index;
+    resetGame();
+
+    const story = getStory();
+    storyPrompt.innerHTML = `<span class="emoji-deco">📜</span><strong>情境：</strong> ${story.prompt}`;
+    renderDifficulty(story.difficulty);
+    renderIndex();
+}
+
+// ============================================================
+// POPULATE SELECT
+// ============================================================
+function populateSelect() {
+    storySelect.innerHTML = '';
+    STORIES.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${i + 1}. ${s.title}`;
+        storySelect.appendChild(opt);
+    });
+    storySelect.value = '0';
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+}
+
+// ============================================================
+// EVENT LISTENERS
+// ============================================================
+
+// Story select
+storySelect.addEventListener('change', () => {
+    loadStory(parseInt(storySelect.value));
+});
+
+// Ask
+askBtn.addEventListener('click', () => {
+    const q = questionInput.value.trim();
+    if (!q) return;
+    if (state.isSolved) return;
+    answerQuestion(q);
+    questionInput.value = '';
+    questionInput.focus();
+});
+
+questionInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') askBtn.click();
+});
+
+// Hint
+hintBtn.addEventListener('click', giveHint);
+
+// Guess
+guessBtn.addEventListener('click', showGuessModal);
+
+cancelGuessBtn.addEventListener('click', hideGuessModal);
+
+submitGuessBtn.addEventListener('click', () => {
+    const text = guessText.value.trim();
+    if (!text) return;
+
+    const result = checkGuess(text);
+    hideGuessModal();
+
+    if (result.isCorrect) {
+        setSolved();
+    } else {
+        // Show a "not quite" message
+        const container = revealContainer;
+        container.innerHTML = `
+            <div class="reveal-box" style="border-color:var(--red);">
+                <h3 style="color:var(--red);">❌ 还差一点</h3>
+                <p>你的推理大致涉及了 ${result.matchCount}/${result.totalKeywords} 个关键点，但还不够完整。再问问细节，或换个角度思考吧！</p>
+            </div>
+        `;
+        // Remove after some time
+        setTimeout(() => {
+            if (container.innerHTML.includes('还差一点')) {
+                container.innerHTML = '';
+            }
+        }, 4000);
+    }
+});
+
+// Reveal
+revealBtn.addEventListener('click', () => {
+    if (state.isSolved) return;
+    if (confirm('确定要看答案吗？看完答案游戏就结束了 🫣')) {
+        revealAnswer();
+        state.isSolved = true;
+        questionInput.disabled = true;
+        askBtn.disabled = true;
+        guessBtn.disabled = true;
+        revealBtn.disabled = true;
+        hintBtn.disabled = true;
+        solvedBanner.style.display = 'block';
+        solvedBanner.querySelector('.sub').textContent = '你选择了直接查看真相';
+    }
+});
+
+// Reset
+resetBtn.addEventListener('click', () => {
+    if (state.questions.length > 0 && !confirm('确定要重新开始当前故事吗？所有提问记录将被清空。')) return;
+    resetGame();
+});
+
+// Click outside modal to close
+guessModal.addEventListener('click', (e) => {
+    if (e.target === guessModal) hideGuessModal();
+});
+
+// ============================================================
+// INIT
+// ============================================================
+populateSelect();
+loadStory(0);
+</script>
+</body>
+</html>
